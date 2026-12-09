@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<!-- Permet à la page de s'adapter à la taille de l'écran du téléphone -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Titre affiché dans l'onglet du navigateur -->
+<title>Mes tâches</title>
+<!-- Connexion préalable au serveur des polices pour accélérer le chargement -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<!-- Connexion préalable au serveur des fichiers de polices -->
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Chargement des polices Syne pour les titres et Manrope pour le texte -->
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Début du code CSS -->
+<style>
+  /* Définition des couleurs sous forme de variables pour faciliter leur modification */
+  :root {
+    /* Couleur de fond de la page */
+    --page: #f1f5f9;
+    /* Couleur de début du dégradé du panneau latéral */
+    --panel: #1e293b;
+    /* Couleur de fin du dégradé du panneau latéral */
+    --panel2: #3b4a63;
+    /* Couleur des cartes et de la zone principale */
+    --card: #ffffff;
+    /* Couleur principale du texte */
+    --ink: #0f172a;
+    /* Couleur secondaire du texte */
+    --muted: #64748b;
+    /* Couleur des bordures et des séparateurs */
+    --line: #e2e8f0;
+    /* Couleur de fond des champs et des éléments discrets */
+    --soft: #f8fafc;
+    /* Couleur principale des boutons et des sélections */
+    --accent: #2563eb;
+    /* Couleur de la priorité élevée */
+    --high: #d9232d;
+    /* Couleur de la priorité moyenne */
+    --mid: #d98e04;
+    /* Couleur de la priorité basse */
+    --low: #0d9488;
+    /* Ombre de la grande carte */
+    --shadow: 0 40px 80px -40px rgba(15, 23, 42, .3);
+  }
+
+  /* Couleurs du mode sombre */
+  body.dark {
+    /* Fond sombre */
+    --page: #0b1220;
+    /* Cartes sombres */
+    --card: #131c2e;
+    /* Texte clair */
+    --ink: #e8eef9;
+    /* Texte secondaire */
+    --muted: #94a3b8;
+    /* Bordures */
+    --line: #26334d;
+    /* Fond des champs */
+    --soft: #1b263b;
+    /* Couleurs des priorités adaptées au fond sombre */
+    --mid: #f5b83d;
+    --low: #2dd4bf;
+    --high: #ff6b6b;
+    /* Ombre plus foncée */
+    --shadow: 0 40px 80px -40px rgba(0, 0, 0, .8);
+  }
+
+  /* Éclaircissement de la couleur principale en mode sombre */
+  body.dark { --accent: #60a5fa; }
+
+  /* Règle générale : inclure les marges et bordures dans les dimensions */
+  * { box-sizing: border-box; margin: 0; }
+
+  /* Mise en forme du corps de la page */
+  body {
+    /* Police principale */
+    font-family: "Manrope", system-ui, sans-serif;
+    /* Couleur de fond */
+    background: var(--page);
+    /* Couleur du texte */
+    color: var(--ink);
+    /* Hauteur minimale égale à celle de l'écran */
+    min-height: 100vh;
+    /* Centrage de l'application */
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    /* Espacement intérieur autour de l'application */
+    padding: 40px 16px;
+    /* Transition fluide lors du changement de thème */
+    transition: background .3s, color .3s;
+  }
+
+  /* Conteneur principal de l'application */
+  .app {
+    width: 100%;
+    /* Largeur maximale de 1000 pixels */
+    max-width: 1000px;
+    /* Organisation en deux colonnes */
+    display: grid;
+    grid-template-columns: 330px 1fr;
+    background: var(--card);
+    /* Coins arrondis */
+    border-radius: 32px;
+    /* Masquer les éléments qui dépassent des bordures */
+    overflow: hidden;
+    box-shadow: var(--shadow);
+    min-height: 620px;
+  }
+
+  /* ===== Panneau latéral gauche ===== */
+  aside {
+    /* Position nécessaire pour placer les cercles décoratifs */
+    position: relative;
+    /* Fond avec un dégradé bleu foncé */
+    background: linear-gradient(160deg, var(--panel) 0%, var(--panel2) 100%);
+    /* Texte blanc pour assurer le contraste */
+    color: #fff;
+    padding: 34px 30px;
+    /* Organisation verticale des éléments */
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* Cercles décoratifs créés avec les pseudo-éléments */
+  aside::before, aside::after {
+    content: ""; position: absolute; border-radius: 50%;
+    background: rgba(255, 255, 255, .06); pointer-events: none;
+  }
+
+  /* Position et dimensions du cercle supérieur */
+  aside::before { width: 260px; height: 260px; right: -110px; top: -90px; }
+
+  /* Position et dimensions du cercle inférieur */
+  aside::after { width: 200px; height: 200px; left: -90px; bottom: -80px; }
+
+  /* Placer le contenu du panneau au-dessus des cercles */
+  aside > * { position: relative; z-index: 1; }
+
+  /* Ligne supérieure : nom de l'application et bouton du thème */
+  .top { display: flex; justify-content: space-between; align-items: center; }
+
+  /* Nom de l'application */
+  .brand { font-family: "Syne", sans-serif; font-weight: 800; font-size: 1.2rem; letter-spacing: -.3px; }
+
+  /* Bouton de changement de thème */
+  .theme-btn {
+    border: none; background: rgba(255, 255, 255, .15); color: #fff;
+    width: 38px; height: 38px; border-radius: 12px; cursor: pointer; font-size: 1rem;
+    transition: background .2s, transform .2s;
+  }
+
+  /* Effet au survol du bouton */
+  .theme-btn:hover { background: rgba(255, 255, 255, .28); transform: rotate(15deg); }
+
+  /* Affichage de la date du jour */
+  .date { margin-top: 26px; font-size: .9rem; opacity: .9; text-transform: capitalize; font-weight: 600; }
+
+  /* Grand nombre indiquant les tâches restantes */
+  .big {
+    font-family: "Syne", sans-serif;
+    font-size: 6.5rem; font-weight: 800; line-height: .95; letter-spacing: -4px;
+    margin-top: 6px;
+  }
+
+  /* Texte sous le grand nombre */
+  .big-label { font-weight: 600; font-size: 1.05rem; margin-top: 4px; }
+
+  /* Ligne de résumé des tâches */
+  #resume { font-size: .88rem; opacity: .9; margin-top: 18px; }
+
+  /* Fond de la barre de progression */
+  .track { height: 8px; background: rgba(255, 255, 255, .18); border-radius: 99px; margin: 8px 0 26px; overflow: hidden; }
+
+  /* Partie remplie de la barre de progression */
+  .track span { display: block; height: 100%; width: 0; background: #60a5fa; border-radius: 99px; transition: width .5s cubic-bezier(.4, 0, .2, 1); }
+
+  /* Liste des filtres */
+  nav { display: grid; gap: 6px; }
+
+  /* Style des boutons de filtre */
+  nav button {
+    display: flex; justify-content: space-between; align-items: center;
+    width: 100%; border: none; background: transparent; color: #fff;
+    font: inherit; font-weight: 600; font-size: .98rem;
+    padding: 12px 16px; border-radius: 14px; cursor: pointer;
+    transition: background .2s;
+  }
+
+  /* Effet au survol des filtres */
+  nav button:hover { background: rgba(255, 255, 255, .1); }
+
+  /* Filtre actuellement sélectionné */
+  nav button.active { background: #fff; color: #1d4ed8; }
+
+  /* Petit indicateur du nombre de tâches */
+  nav b { font-size: .82rem; padding: 2px 10px; border-radius: 99px; background: rgba(255, 255, 255, .16); }
+
+  /* Couleur de l'indicateur dans le filtre sélectionné */
+  nav button.active b { background: #dbeafe; color: #1d4ed8; }
+
+  /* Bouton de suppression des tâches terminées */
+  .clear {
+    margin-top: auto; padding-top: 26px;
+    border: none; background: none; color: #fff; font: inherit; font-weight: 700;
+    text-align: left; cursor: pointer; opacity: .95;
+  }
+
+  /* Soulignement du texte au survol */
+  .clear:hover { text-decoration: underline; }
+
+  /* Désactivation du bouton lorsqu'il n'y a aucune tâche terminée */
+  .clear:disabled { opacity: .45; cursor: default; text-decoration: none; }
+
+  /* ===== Partie principale droite ===== */
+  main { padding: 34px 36px; display: flex; flex-direction: column; min-width: 0; }
+
+  /* Titre principal */
+  h1 { font-family: "Syne", sans-serif; font-size: 2rem; font-weight: 800; letter-spacing: -1px; }
+
+  /* Petit texte sous le titre */
+  .sub { color: var(--muted); margin: 4px 0 22px; }
+
+  /* Même police pour les champs et les boutons */
+  input, select, button { font-family: inherit; font-size: .98rem; }
+
+  /* Style des champs de saisie */
+  .field {
+    width: 100%; padding: 16px 18px;
+    border: 2px solid var(--line); border-radius: 16px;
+    background: var(--soft); color: var(--ink);
+    outline: none; transition: border-color .2s, background .2s, box-shadow .2s;
+  }
+
+  /* Effet lorsque l'utilisateur écrit dans un champ */
+  .field:focus { border-color: var(--accent); background: var(--card); box-shadow: 0 0 0 4px rgba(37, 99, 235, .18); }
+
+  /* Couleur du texte indicatif dans les champs */
+  .field::placeholder { color: var(--muted); }
+
+  /* Adaptation de l'icône du calendrier au mode sombre */
+  body.dark input[type="date"] { color-scheme: dark; }
+
+  /* Ligne contenant la priorité, la date et le bouton d'ajout */
+  .row { display: flex; gap: 10px; margin-top: 10px; align-items: stretch; flex-wrap: wrap; }
+
+  /* Groupe des boutons de priorité */
+  .seg { display: flex; background: var(--soft); border: 2px solid var(--line); border-radius: 16px; padding: 4px; gap: 4px; }
+
+  /* Style de chaque bouton de priorité */
+  .seg button {
+    border: none; background: transparent; color: var(--muted);
+    font-weight: 700; font-size: .88rem; padding: 8px 14px; border-radius: 12px; cursor: pointer;
+    display: flex; align-items: center; gap: 7px; transition: all .2s;
+  }
+
+  /* Point coloré à l'intérieur du bouton de priorité */
+  .seg button i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+
+  /* Couleur du point de priorité basse */
+  .seg button[data-p="basse"] i { background: var(--low); }
+
+  /* Couleur du point de priorité moyenne */
+  .seg button[data-p="moyenne"] i { background: var(--mid); }
+
+  /* Couleur du point de priorité élevée */
+  .seg button[data-p="haute"] i { background: var(--high); }
+
+  /* Bouton de priorité sélectionné */
+  .seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+
+  /* Le champ de date occupe l'espace restant dans la ligne */
+  .row input[type="date"] { flex: 1; min-width: 150px; width: auto; padding: 10px 14px; }
+
+  /* Bouton d'ajout d'une tâche */
+  .add-btn {
+    border: none; background: var(--accent); color: #fff; font-weight: 800;
+    padding: 0 26px; border-radius: 16px; cursor: pointer;
+    transition: transform .1s, filter .2s;
+  }
+
+  /* Assombrissement du bouton au survol */
+  .add-btn:hover { filter: brightness(.93); }
+
+  /* Légère réduction du bouton lors du clic */
+  .add-btn:active { transform: scale(.97); }
+
+  /* Message d'erreur */
+  .error { color: var(--high); font-size: .88rem; font-weight: 700; min-height: 1.2em; margin-top: 8px; }
+    /* Assombrissement du bouton au survol */
+  .add-btn:hover { filter: brightness(.93); }
+
+  /* Légère réduction du bouton lors du clic */
+  .add-btn:active { transform: scale(.97); }
+
+  /* Message d'erreur en rouge */
+  .error { color: var(--high); font-size: .88rem; font-weight: 700; min-height: 1.2em; margin-top: 8px; }
+
+  /* En-tête de la liste : titre, tri et ligne pointillée */
+  .listhead { display: flex; justify-content: space-between; align-items: center; margin: 10px 0 14px; padding-top: 18px; border-top: 2px dashed var(--line); }
+
+  /* Titre de la liste */
+  .listhead h2 { font-family: "Syne", sans-serif; font-size: 1.1rem; font-weight: 700; }
+
+  /* Zone de sélection du tri */
+  .sort { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .88rem; }
+
+  /* Liste déroulante du tri */
+  .sort select { padding: 8px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--soft); color: var(--ink); font-size: .88rem; outline: none; }
+
+  /* Liste des tâches sans puces avec un espace entre les éléments */
+  ul { list-style: none; padding: 0; display: grid; gap: 10px; }
+
+  /* Carte représentant une tâche */
+  li.task {
+    display: flex; align-items: center; gap: 14px;
+    padding: 14px 16px;
+    border: 2px solid var(--line); border-radius: 18px;
+    background: var(--card);
+    /* Animation lors de l'ajout d'une tâche */
+    animation: pop .25s ease;
+    transition: border-color .2s, box-shadow .2s;
+  }
+
+  /* Changement de bordure et ajout d'une ombre au survol */
+  li.task:hover { border-color: var(--accent); box-shadow: 0 8px 20px -12px rgba(37, 99, 235, .45); }
+
+  /* Animation d'apparition de la tâche */
+  @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+  /* Case à cocher personnalisée */
+  .check {
+    /* Suppression de l'apparence par défaut du navigateur */
+    appearance: none; width: 26px; height: 26px; flex-shrink: 0;
+    border: 2px solid var(--line); border-radius: 9px;
+    background: var(--soft); cursor: pointer;
+    display: grid; place-content: center; transition: all .2s;
+  }
+
+  /* Changement de couleur de la bordure au survol */
+  .check:hover { border-color: var(--accent); }
+
+  /* Couleur de la case lorsque la tâche est terminée */
+  .check:checked { background: var(--accent); border-color: var(--accent); }
+
+  /* Symbole ✓ à l'intérieur de la case cochée */
+  .check:checked::after { content: "✓"; color: #fff; font-weight: 800; font-size: 15px; }
+
+  /* Zone du texte de la tâche qui occupe l'espace restant */
+  .content { flex: 1; min-width: 0; }
+
+  /* Titre de la tâche avec gestion des mots longs */
+  .title { font-weight: 700; word-break: break-word; cursor: text; }
+
+  /* Texte barré et gris pour une tâche terminée */
+  li.done .title { text-decoration: line-through; color: var(--muted); font-weight: 600; }
+
+  /* Fond plus clair pour une tâche terminée */
+  li.done { background: var(--soft); }
+
+  /* Ligne d'informations sous le titre : priorité et date */
+  .meta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 5px; font-size: .8rem; color: var(--muted); font-weight: 600; }
+
+  /* Indicateur de priorité */
+  .prio { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Petit point avant le nom de la priorité */
+  .prio i { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* Couleurs des différentes priorités */
+  .prio.haute i { background: var(--high); } .prio.haute { color: var(--high); }
+  .prio.moyenne i { background: var(--mid); } .prio.moyenne { color: var(--mid); }
+  .prio.basse i { background: var(--low); } .prio.basse { color: var(--low); }
+
+  /* Indicateur affiché lorsque la date limite est dépassée */
+  .late { color: #fff; background: var(--high); padding: 1px 9px; border-radius: 99px; }
+
+  /* Couleur du texte de l'indicateur de retard en mode sombre */
+  body.dark .late { color: #0b1220; }
+
+  /* Champ de modification du titre de la tâche */
+  .edit-input { padding: 8px 12px !important; font-weight: 700; }
+
+  /* Bouton de suppression d'une tâche */
+  .del {
+    border: none; background: transparent; color: var(--muted);
+    width: 34px; height: 34px; border-radius: 10px; cursor: pointer; font-size: 1rem;
+    transition: all .2s;
+  }
+
+  /* Fond rouge léger au survol du bouton de suppression */
+  .del:hover { background: rgba(217, 35, 45, .12); color: var(--high); }
+
+  /* Message affiché lorsqu'il n'y a aucune tâche */
+  .empty { text-align: center; color: var(--muted); padding: 40px 0 20px; font-weight: 600; }
+
+  /* Contour visible lors de la navigation au clavier */
+  :focus-visible { outline: 3px solid rgba(37, 99, 235, .55); outline-offset: 2px; }
+
+  /* ===== Adaptation aux petits écrans : téléphones et tablettes ===== */
+  @media (max-width: 860px) {
+    /* Une seule colonne : panneau en haut et contenu en bas */
+    .app { grid-template-columns: 1fr; }
+    aside { padding: 26px 24px; }
+
+    /* Réduction de la taille du grand nombre */
+    .big { font-size: 4.5rem; letter-spacing: -3px; }
+    .date { margin-top: 18px; }
+
+    /* Affichage des trois filtres sur une seule ligne */
+    nav { grid-template-columns: repeat(3, 1fr); }
+    nav button { flex-direction: column; gap: 4px; text-align: center; padding: 10px 6px; font-size: .88rem; }
+    .clear { margin-top: 14px; padding-top: 0; }
+    main { padding: 26px 22px; }
+  }
+
+  /* Respect des préférences des utilisateurs qui souhaitent réduire les animations */
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<!-- Fin du code CSS -->
+</head>
+
+<!-- Début du corps de la page : contenu visible par l'utilisateur -->
+<body>
+  <!-- Conteneur principal de l'application -->
+  <div class="app">
+
+    <!-- Panneau latéral bleu foncé -->
+    <aside>
+
+      <!-- Ligne supérieure : nom de l'application et bouton du thème -->
+      <div class="top">
+        <!-- Nom de l'application -->
+        <span class="brand">Mes tâches</span>
+
+        <!-- Bouton de changement entre le mode clair et le mode sombre -->
+        <button class="theme-btn" id="themeBtn" aria-label="Changer de thème">🌙</button>
+      </div>
+
+      <!-- Date du jour affichée automatiquement par JavaScript -->
+      <p class="date" id="date"></p>
+
+      <!-- Grand nombre indiquant le nombre de tâches restantes -->
+      <div class="big" id="restant">0</div>
+
+      <!-- Texte sous le nombre : singulier ou pluriel -->
+      <p class="big-label" id="bigLabel">tâche à faire</p>
+
+      <!-- Résumé du nombre de tâches terminées -->
+      <p id="resume">Aucune tâche pour le moment.</p>
+
+      <!-- Barre de progression -->
+      <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar"><span id="progressFill"></span></div>
+
+      <!-- Liste des filtres -->
+      <nav>
+        <!-- Filtre affichant toutes les tâches, sélectionné par défaut -->
+        <button class="active" data-filter="toutes">Toutes <b id="cToutes">0</b></button>
+
+        <!-- Filtre affichant les tâches à faire -->
+        <button data-filter="afaire">À faire <b id="cAfaire">0</b></button>
+
+        <!-- Filtre affichant les tâches terminées -->
+        <button data-filter="terminees">Terminées <b id="cTerm">0</b></button>
+      </nav>
+
+      <!-- Bouton permettant de supprimer toutes les tâches terminées -->
+      <button class="clear" id="clear">Supprimer les tâches terminées</button>
+    </aside>
+
+    <!-- Partie principale de l'application -->
+    <main>
+
+      <!-- Titre principal -->
+      <h1>Qu'est-ce qu'on fait ?</h1>
+
+      <!-- Texte descriptif -->
+      <p class="sub">Ajoute une tâche, choisis sa priorité et sa date.</p>
+
+      <!-- Formulaire d'ajout d'une tâche ; autocomplete=off désactive les suggestions du navigateur -->
+      <form id="form" autocomplete="off">
+
+        <!-- Champ de saisie du titre de la tâche, limité à 120 caractères -->
+        <input type="text" class="field" id="titre" placeholder="Nouvelle tâche…" maxlength="120" aria-label="Nouvelle tâche">
+
+        <!-- Ligne contenant la priorité, la date et le bouton d'ajout -->
+        <div class="row">
+
+          <!-- Boutons de sélection de la priorité -->
+          <div class="seg" id="seg" role="group" aria-label="Priorité">
+
+            <!-- Priorité basse -->
+            <button type="button" data-p="basse"><i></i>Basse</button>
+
+            <!-- Priorité moyenne, sélectionnée par défaut -->
+            <button type="button" data-p="moyenne" class="on"><i></i>Moyenne</button>
+
+            <!-- Priorité élevée -->
+            <button type="button" data-p="haute"><i></i>Haute</button>
+          </div>
+
+          <!-- Champ permettant de choisir la date limite -->
+          <input type="date" class="field" id="echeance" aria-label="Date d'échéance">
+
+          <!-- Bouton permettant d'envoyer le formulaire et d'ajouter la tâche -->
+          <button type="submit" class="add-btn">Ajouter la tâche</button>
+        </div>
+
+        <!-- Zone d'affichage des messages d'erreur -->
+        <p class="error" id="erreur" role="alert"></p>
+      </form>
+
+      <!-- En-tête de la liste : titre et options de tri -->
+      <div class="listhead">
+
+        <!-- Titre de la liste selon le filtre sélectionné -->
+        <h2 id="listTitle">Toutes les tâches</h2>
+
+        <!-- Sélection du mode de tri -->
+        <label class="sort">Trier par
+          <select id="tri">
+            <!-- Afficher les tâches les plus récentes en premier -->
+            <option value="recentes">Plus récentes</option>
+
+            <!-- Afficher les tâches les plus anciennes en premier -->
+            <option value="anciennes">Plus anciennes</option>
+
+            <!-- Trier selon la priorité -->
+            <option value="priorite">Priorité</option>
+
+            <!-- Trier selon la date limite -->
+            <option value="echeance">Échéance</option>
+
+            <!-- Trier par ordre alphabétique -->
+            <option value="alpha">A → Z</option>
+          </select>
+        </label>
+      </div>
+
+      <!-- Liste des tâches remplie automatiquement par JavaScript -->
+      <ul id="liste"></ul>
+
+      <!-- Message affiché lorsque la liste est vide -->
+      <p class="empty" id="vide">Rien à faire pour l'instant. Ajoute ta première tâche.</p>
+    </main>
+  </div>
+
+<!-- Début du code JavaScript : fonctionnement de l'application -->
+<script>
+  // ---------- Données ----------
+
+  // Clé utilisée pour enregistrer les tâches dans le stockage du navigateur
+  const KEY = "mes-taches-v1";
+
+  // Clé utilisée pour enregistrer le choix du thème
+  const THEME_KEY = "mes-taches-theme";
+
+  // Tableau des tâches : lecture des données enregistrées à l'ouverture de la page
+  let taches = load();
+
+  // Filtre actuel : toutes, à faire ou terminées
+  let filtre = "toutes";
+
+  // Mode de tri actuel
+  let tri = "recentes";
+
+  // Priorité sélectionnée dans le formulaire
+  let prioChoisie = "moyenne";
+
+  // Fonction permettant de lire les tâches enregistrées
+  function load() {
+    // Lecture des données JSON ; retourner un tableau vide si aucune donnée n'existe
+    try { return JSON.parse(localStorage.getItem(KEY)) || []; }
+
+    // En cas d'erreur, retourner un tableau vide
+    catch { return []; }
+  }
+
+  // Fonction permettant d'enregistrer les tâches au format JSON dans le navigateur
+  function save() { localStorage.setItem(KEY, JSON.stringify(taches)); }
+
+  // ---------- Récupération des éléments de la page ----------
+
+  // Raccourci de querySelector pour écrire moins de code
+  const $ = (s) => document.querySelector(s);
+
+  // Récupération du formulaire, du champ de titre et du champ de date
+  const form = $("#form"), titre = $("#titre"), echeance = $("#echeance");
+
+  // Récupération du message d'erreur, de la liste, du message vide et du résumé
+  const erreur = $("#erreur"), liste = $("#liste"), vide = $("#vide"), resume = $("#resume");
+
+  // Récupération de la barre de progression et du bouton de suppression
+  const fill = $("#progressFill"), bar = $("#progressBar"), clearBtn = $("#clear");
+
+  // Classement numérique des priorités : 0 correspond à la priorité la plus importante
+  const ordrePrio = { haute: 0, moyenne: 1, basse: 2 };
+
+  // Noms des priorités affichés à l'utilisateur
+  const labelPrio = { haute: "Haute", moyenne: "Moyenne", basse: "Basse" };
+
+  // Titres de la liste selon le filtre sélectionné
+  const titres = { toutes: "Toutes les tâches", afaire: "À faire", terminees: "Terminées" };
+
+  // Affichage de la date du jour en français
+  $("#date").textContent = new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+
+  // ---------- Événements déclenchés par les actions de l'utilisateur ----------
+
+  // Lorsqu'on clique sur les boutons de priorité
+  $("#seg").addEventListener("click", (e) => {
+
+    // Recherche du bouton sur lequel l'utilisateur a cliqué
+    const b = e.target.closest("button");
+
+    // Si aucun bouton n'est sélectionné, quitter la fonction
+    if (!b) return;
+
+    // Enregistrement de la priorité sélectionnée à partir de data-p
+    prioChoisie = b.dataset.p;
+
+    // Activation de la classe on uniquement sur le bouton sélectionné
+    document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x === b));
+  });
+
+  // Lors de l'envoi du formulaire : clic sur Ajouter ou appui sur Entrée
+  form.addEventListener("submit", (e) => {
+
+    // Empêcher le rechargement de la page
+    e.preventDefault();
+
+    // Récupération du titre de la tâche et suppression des espaces inutiles
+    const texte = titre.value.trim();
+
+    // Vérification si le titre est vide
+    if (!texte) {
+
+      // Affichage du message d'erreur
+      erreur.textContent = "Écris le nom de la tâche avant de l'ajouter.";
+
+      // Remettre le curseur dans le champ du titre
+      titre.focus();
+
+      // Arrêter la fonction sans ajouter de tâche
+      return;
+    }
+
+    // Effacer l'ancien message d'erreur
+    erreur.textContent = "";
+
+    // Ajout d'une nouvelle tâche ; son identifiant correspond à l'heure actuelle en millisecondes
+    taches.push({ id: Date.now(), titre: texte, priorite: prioChoisie, echeance: echeance.value, faite: false });
+
+    // Enregistrement des modifications
+    save();
+
+    // Vider le champ du titre
+    titre.value = "";
+
+    // Vider le champ de date
+    echeance.value = "";
+
+    // Remettre le curseur dans le champ du titre pour ajouter une autre tâche
+    titre.focus();
+
+    // Actualiser l'affichage de la liste
+    render();
+  });
+      prioChoisie = b.dataset.p;
+    // Ajouter la classe "on" uniquement au bouton sélectionné et la retirer des autres
+    document.querySelectorAll("#seg button").forEach((x) => x.classList.toggle("on", x === b));
+  });
+
+  // Lors de l'envoi du formulaire (clic sur Ajouter ou touche Entrée)
+  form.addEventListener("submit", (e) => {
+    // Empêcher le rechargement de la page
+    e.preventDefault();
+    // Lire le titre de la tâche et supprimer les espaces supplémentaires
+    const texte = titre.value.trim();
+    // Si le titre est vide
+    if (!texte) {
+      // Afficher un message d'erreur
+      erreur.textContent = "Écris le nom de la tâche avant de l'ajouter.";
+      // Remettre le curseur dans le champ
+      titre.focus();
+      // Arrêter sans ajouter de tâche
+      return;
+    }
+    // Effacer l'ancien message d'erreur
+    erreur.textContent = "";
+    // Ajouter une nouvelle tâche ; l'identifiant correspond au temps actuel en millisecondes
+    taches.push({ id: Date.now(), titre: texte, priorite: prioChoisie, echeance: echeance.value, faite: false });
+    // Enregistrer les modifications
+    save();
+    // Vider le champ du titre
+    titre.value = "";
+    // Vider le champ de la date
+    echeance.value = "";
+    // Remettre le curseur dans le champ du titre pour ajouter une autre tâche
+    titre.focus();
+    // Réafficher la liste
+    render();
+  });
+
+  // Pour chacun des trois boutons de filtrage
+  document.querySelectorAll("nav button").forEach((b) =>
+    // Lorsqu'on clique sur un bouton
+    b.addEventListener("click", () => {
+      // Retirer la sélection de tous les boutons
+      document.querySelectorAll("nav button").forEach((c) => c.classList.remove("active"));
+      // Sélectionner le bouton cliqué
+      b.classList.add("active");
+      // Modifier le filtre actuel selon data-filter
+      filtre = b.dataset.filter;
+      // Réafficher la liste avec le nouveau filtre
+      render();
+    })
+  );
+
+  // Lors du changement du choix de tri : enregistrer la nouvelle valeur et réafficher
+  $("#tri").addEventListener("change", (e) => { tri = e.target.value; render(); });
+
+  // Lors du clic sur le bouton de suppression des tâches terminées
+  clearBtn.addEventListener("click", () => {
+    // Garder uniquement les tâches qui ne sont pas encore terminées
+    taches = taches.filter((t) => !t.faite);
+    // Enregistrer les modifications
+    save();
+    // Réafficher la liste
+    render();
+  });
+
+  // Lorsqu'on change l'état d'une case à cocher dans la liste
+  liste.addEventListener("change", (e) => {
+    // Ignorer l'élément s'il ne s'agit pas d'une case à cocher
+    if (!e.target.classList.contains("check")) return;
+    // Rechercher la tâche grâce à son identifiant stocké dans data-id
+    const t = taches.find((x) => x.id === +e.target.closest("li").dataset.id);
+    // Modifier son état : terminée ou non
+    t.faite = e.target.checked;
+    // Enregistrer les modifications
+    save();
+    // Réafficher la liste
+    render();
+  });
+
+  // Lorsqu'on clique sur un élément dans la liste
+  liste.addEventListener("click", (e) => {
+    // Si on clique sur le bouton de suppression ✕
+    if (e.target.classList.contains("del")) {
+      // Lire l'identifiant de la tâche
+      const id = +e.target.closest("li").dataset.id;
+      // Supprimer la tâche du tableau
+      taches = taches.filter((t) => t.id !== id);
+      // Enregistrer les modifications
+      save();
+      // Réafficher la liste
+      render();
+    }
+  });
+
+  // Lorsqu'on double-clique sur le titre d'une tâche : ouvrir le mode modification
+  liste.addEventListener("dblclick", (e) => {
+    if (e.target.classList.contains("title")) modifier(e.target);
+  });
+
+  // Fonction de modification du titre d'une tâche
+  function modifier(el) {
+    // L'élément li qui contient le titre
+    const li = el.closest("li");
+    // La tâche correspondante dans le tableau
+    const t = taches.find((x) => x.id === +li.dataset.id);
+    // Créer un nouveau champ de saisie
+    const input = document.createElement("input");
+    // Définir son type comme texte
+    input.type = "text";
+    // Définir les classes CSS
+    input.className = "field edit-input";
+    // Placer le titre actuel dans le champ
+    input.value = t.titre;
+    // Limiter la saisie à 120 caractères
+    input.maxLength = 120;
+    // Remplacer le titre par le champ de saisie
+    el.replaceWith(input);
+    // Placer le curseur dans le champ
+    input.focus();
+    // Sélectionner tout le texte pour faciliter la modification
+    input.select();
+    // Variable qui empêche l'exécution de la fonction plusieurs fois
+    let fini = false;
+    // Fonction qui termine la modification : true pour enregistrer, false pour annuler
+    const fin = (valider) => {
+      // Si la modification est déjà terminée
+      if (fini) return;
+      // Indiquer que la modification est terminée
+      fini = true;
+      // Récupérer le nouveau texte après suppression des espaces
+      const v = input.value.trim();
+      // Enregistrer uniquement si la modification est validée et le texte n'est pas vide
+      if (valider && v) { t.titre = v; save(); }
+      // Réafficher la liste
+      render();
+    };
+    // Entrée pour confirmer et Échap pour annuler
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") fin(true);
+      if (e.key === "Escape") fin(false);
+    });
+    // Enregistrer lorsqu'on quitte le champ
+    input.addEventListener("blur", () => fin(true));
+  }
+
+  // ---------- Affichage ----------
+  // Fonction qui retourne les tâches à afficher après le filtrage et le tri
+  function visibles() {
+    // Filtrer les tâches selon le filtre actuel
+    const r = taches.filter((t) =>
+      filtre === "toutes" ? true : filtre === "afaire" ? !t.faite : t.faite
+    );
+    // Choisir la fonction de comparaison selon le type de tri
+    const cmp = {
+      // Les plus récentes en premier (identifiant le plus grand)
+      recentes: (a, b) => b.id - a.id,
+      // Les plus anciennes en premier
+      anciennes: (a, b) => a.id - b.id,
+      // Selon la priorité (la plus importante en premier)
+      priorite: (a, b) => ordrePrio[a.priorite] - ordrePrio[b.priorite],
+      // Selon la date ; les tâches sans date sont placées à la fin
+      echeance: (a, b) => (a.echeance || "9999").localeCompare(b.echeance || "9999"),
+      // Selon l'ordre alphabétique en français
+      alpha: (a, b) => a.titre.localeCompare(b.titre, "fr")
+    }[tri];
+    // Trier le résultat et le retourner
+    return r.sort(cmp);
+  }
+
+  // Fonction qui transforme la date du format aaaa-mm-jj au format jj/mm/aaaa
+  function formatDate(iso) {
+    // Séparer le texte en année, mois et jour
+    const [y, m, d] = iso.split("-");
+    // Retourner la date dans l'ordre français
+    return `${d}/${m}/${y}`;
+  }
+
+  // Fonction qui vérifie si une tâche a dépassé sa date limite
+  function enRetard(t) {
+    // Il n'y a pas de retard si la tâche n'a pas de date ou si elle est terminée
+    if (!t.echeance || t.faite) return false;
+    // Récupérer la date et l'heure actuelles
+    const n = new Date();
+    // Date du jour au format aaaa-mm-jj
+    const auj = `${n.getFullYear()}-${String(n.getMonth() + 1).padStart(2, "0")}-${String(n.getDate()).padStart(2, "0")}`;
+    // La tâche est en retard si sa date limite est antérieure à aujourd'hui
+    return t.echeance < auj;
+  }
+
+  // Fonction de protection : remplacer les caractères spéciaux pour éviter l'exécution de code HTML injecté
+  function esc(s) {
+    return s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  }
+
+  // Fonction principale : reconstruire toute l'interface selon les données
+  function render() {
+    // Les tâches qui seront affichées
+    const liste_ = visibles();
+    // Construire le HTML de chaque tâche et l'ajouter à la liste
+    liste.innerHTML = liste_.map((t) => `
+      <li class="task" data-id="${t.id}">
+        <input type="checkbox" class="check" ${t.faite ? "checked" : ""} aria-label="Terminer la tâche">
+        <div class="content">
+          <div class="title" title="Double-clic pour modifier">${esc(t.titre)}</div>
+          <div class="meta">
+            <span class="prio ${t.priorite}"><i></i>${labelPrio[t.priorite]}</span>
+            ${t.echeance ? `<span class="${enRetard(t) ? "late" : ""}">${enRetard(t) ? "En retard · " : "Pour le "}${formatDate(t.echeance)}</span>` : ""}
+          </div>
+        </div>
+        <button class="del" aria-label="Supprimer la tâche">✕</button>
+      </li>`).join("");
+    // Ajouter la classe done aux tâches terminées (pour le barré et la couleur)
+    liste.querySelectorAll("li").forEach((li, i) => {
+      if (liste_[i].faite) li.classList.add("done");
+    });
+
+    // Masquer le message vide s'il y a des tâches, et l'afficher sinon
+    vide.style.display = liste_.length ? "none" : "block";
+    // Choisir le message correspondant à la situation
+    vide.textContent =
+      !taches.length ? "Rien à faire pour l'instant. Ajoute ta première tâche."
+      : filtre === "terminees" ? "Aucune tâche terminée pour le moment."
+      : filtre === "afaire" ? "Bravo, tout est terminé !"
+      : "Aucune tâche à afficher.";
+    // Modifier le titre de la liste selon le filtre
+    $("#listTitle").textContent = titres[filtre];
+
+    // Nombre total de tâches, nombre de tâches terminées et nombre de tâches restantes
+    const total = taches.length, faites = taches.filter((t) => t.faite).length, reste = total - faites;
+    // Pourcentage de progression (0 s'il n'y a aucune tâche pour éviter la division par zéro)
+    const pct = total ? Math.round((faites / total) * 100) : 0;
+    // Afficher la barre de progression selon le pourcentage
+    fill.style.width = pct + "%";
+    // Modifier la valeur de la barre pour les lecteurs d'écran
+    bar.setAttribute("aria-valuenow", pct);
+    // Afficher le nombre de tâches restantes
+    $("#restant").textContent = reste;
+    // Choisir le singulier ou le pluriel selon le nombre
+    $("#bigLabel").textContent = reste > 1 ? "tâches à faire" : "tâche à faire";
+    // Mettre à jour les trois compteurs des filtres
+    $("#cToutes").textContent = total;
+    $("#cAfaire").textContent = reste;
+    $("#cTerm").textContent = faites;
+    // Afficher le résumé avec le pourcentage
+    resume.textContent = total
+      ? `${faites} sur ${total} terminée${faites > 1 ? "s" : ""} · ${pct} %`
+      : "Aucune tâche pour le moment.";
+    // Désactiver le bouton de suppression s'il n'y a aucune tâche terminée
+    clearBtn.disabled = faites === 0;
+  }
+
+  // ---------- Mode sombre ----------
+  // Récupérer le bouton de changement de mode
+  const themeBtn = $("#themeBtn");
+  // Fonction qui applique le thème : dark = true pour le mode sombre
+  function applyTheme(dark) {
+    // Ajouter ou retirer la classe dark du body
+    document.body.classList.toggle("dark", dark);
+    // Changer l'icône du bouton (soleil ou lune)
+    themeBtn.textContent = dark ? "☀️" : "🌙";
+    // Enregistrer le choix pour le conserver lors de la prochaine ouverture de la page
+    localStorage.setItem(THEME_KEY, dark ? "dark" : "light");
+  }
+  // Lorsqu'on clique sur le bouton, inverser le mode actuel
+  themeBtn.addEventListener("click", () => applyTheme(!document.body.classList.contains("dark")));
+
+  // Appliquer le thème enregistré à l'ouverture de la page
+  applyTheme(localStorage.getItem(THEME_KEY) === "dark");
+
+  // Premier affichage de l'interface à l'ouverture de la page
+  render();
+</script>
+<!-- Fin du code JavaScript -->
+</body>
+<!-- Fin du corps de la page -->
+</html>
+<!-- Fin du fichier -->
